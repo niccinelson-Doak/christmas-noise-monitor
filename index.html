@@ -20,11 +20,12 @@
     body {
       background-color: #0f291e;
       background-image:
-        url('happy-scene.png'),
-        url('happy-scene.jpg'),
-        url('north-pole-bg.png');
+        url('north-pole-bg.png'),
+        url('north-pole-bg.jpg'),
+        url('north-pole-bg.jpeg');
       background-size: cover;
       background-position: center center;
+      background-attachment: fixed;
       background-repeat: no-repeat;
       color: #f8fafc;
       min-height: 100vh;
@@ -33,18 +34,74 @@
       align-items: center;
       justify-content: space-between;
       padding: 16px 20px 22px;
-      overflow-x: hidden;
+      overflow: hidden;
       position: relative;
-      transition: background-image 0.25s ease, box-shadow 0.3s ease;
+      transition: box-shadow 0.4s ease-in-out;
     }
 
+    /* Full-screen red alert edge glow when class gets too loud */
     body.loud-alert {
-      background-image:
-        url('upset-scene.png'),
-        url('upset-scene.jpg'),
-        url('happy-scene.png'),
-        url('happy-scene.jpg');
-      box-shadow: inset 0 0 90px rgba(217, 56, 41, 0.92);
+      box-shadow: inset 0 0 95px rgba(217, 56, 41, 0.92);
+    }
+
+    /* Centered Elf standing in the North Pole clearing */
+    .elf-stage {
+      position: fixed;
+      left: 50%;
+      bottom: 185px;
+      transform: translateX(-50%);
+      height: min(44vh, 390px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .elf-sprite {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+      transform-origin: bottom center;
+      filter: drop-shadow(0 14px 14px rgba(10, 25, 47, 0.55));
+      transition: opacity 0.25s ease;
+    }
+
+    /* Subtle breathing + gentle sway when class is quiet */
+    #happyElf {
+      animation: elfSway 3.4s ease-in-out infinite;
+    }
+
+    /* Energetic jump up and down when class is too loud */
+    #upsetElf {
+      display: none;
+      animation: elfJump 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+
+    body.loud-alert #happyElf {
+      display: none;
+    }
+
+    body.loud-alert #upsetElf {
+      display: block;
+    }
+
+    @keyframes elfSway {
+      0%, 100% {
+        transform: rotate(-1.6deg) scaleY(1);
+      }
+      50% {
+        transform: rotate(1.6deg) scaleY(1.022);
+      }
+    }
+
+    @keyframes elfJump {
+      0%, 100% {
+        transform: translateY(0) scale(1.05, 0.94);
+      }
+      45% {
+        transform: translateY(-28px) scale(0.96, 1.05);
+      }
     }
 
     .snowflake {
@@ -102,6 +159,7 @@
       background: rgba(22, 101, 52, 0.9);
       color: #dcfce7;
       border: 2px solid #2ecc71;
+      transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
     }
 
     .status-banner.warning {
@@ -254,6 +312,11 @@
     <h1>🎄 North Pole Noise Monitor 🎄</h1>
   </div>
 
+  <div class="elf-stage">
+    <img id="happyElf" class="elf-sprite" src="happy-elf.png" alt="Happy Elf" />
+    <img id="upsetElf" class="elf-sprite" src="upset-elf.png" alt="Upset Elf" />
+  </div>
+
   <div class="bottom-dock">
     <div class="status-banner" id="statusBanner">
       Click "Start Listening" to begin!
@@ -318,6 +381,7 @@
     let threshold = 70;
 
     let wasTooLoud = false;
+    let loudHoldUntil = 0;
     let lastChimeTime = 0;
     let chimeCtx = null;
 
@@ -400,13 +464,14 @@
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         analyser = audioContext.createAnalyser();
         analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.65;
+        analyser.smoothingTimeConstant = 0.75;
 
         microphone = audioContext.createMediaStreamSource(stream);
         microphone.connect(analyser);
 
         isListening = true;
         wasTooLoud = false;
+        loudHoldUntil = 0;
         toggleBtn.textContent = '⏹ Stop Listening';
         toggleBtn.classList.add('active');
         monitorNoise();
@@ -419,6 +484,7 @@
     function stopListening() {
       isListening = false;
       wasTooLoud = false;
+      loudHoldUntil = 0;
       cancelAnimationFrame(animationId);
       if (audioContext) {
         audioContext.close();
@@ -449,14 +515,18 @@
       meterFill.style.width = level + '%';
       dbValue.textContent = `Noise Level: ${level}%`;
 
+      const now = Date.now();
       if (level >= threshold) {
+        loudHoldUntil = now + 1200;
+      }
+
+      if (level >= threshold || now < loudHoldUntil) {
         document.body.classList.add('loud-alert');
         meterFill.className = 'meter-fill high';
         statusBanner.className = 'status-banner danger';
         statusBanner.textContent = '🙉 WAY TOO LOUD! The Elf can\'t concentrate!';
 
-        const now = Date.now();
-        if (bellToggle.checked && (!wasTooLoud || now - lastChimeTime >= 2500)) {
+        if (level >= threshold && bellToggle.checked && (!wasTooLoud || now - lastChimeTime >= 2500)) {
           lastChimeTime = now;
           triggerChimeSound();
         }
