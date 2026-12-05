@@ -19,14 +19,6 @@
 
     body {
       background-color: #0f291e;
-      background-image:
-        url('north-pole-bg.png'),
-        url('north-pole-bg.jpg'),
-        url('north-pole-bg.jpeg');
-      background-size: cover;
-      background-position: center center;
-      background-attachment: fixed;
-      background-repeat: no-repeat;
       color: #f8fafc;
       min-height: 100vh;
       display: flex;
@@ -36,71 +28,60 @@
       padding: 16px 20px 22px;
       overflow: hidden;
       position: relative;
-      transition: box-shadow 0.4s ease-in-out;
     }
 
-    /* Full-screen red alert edge glow when class gets too loud */
-    body.loud-alert {
-      box-shadow: inset 0 0 95px rgba(217, 56, 41, 0.92);
-    }
-
-    /* Centered Elf standing in the North Pole clearing */
-    .elf-stage {
+    /* Full-screen embedded scenes slightly oversized (-4%) so swaying/jumping never shows screen edges */
+    .scene-layer {
       position: fixed;
-      left: 50%;
-      bottom: 185px;
-      transform: translateX(-50%);
-      height: min(44vh, 390px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 2;
+      inset: -4%;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transform-origin: 50% 82%;
       pointer-events: none;
     }
 
-    .elf-sprite {
-      height: 100%;
-      width: auto;
-      object-fit: contain;
-      transform-origin: bottom center;
-      filter: drop-shadow(0 14px 14px rgba(10, 25, 47, 0.55));
-      transition: opacity 0.25s ease;
+    #happyLayer {
+      background-image:
+        url('happy-scene.png'),
+        url('happy-scene.jpg'),
+        url('north-pole-bg.png');
+      z-index: 0;
+      animation: sceneSway 4.2s ease-in-out infinite;
     }
 
-    /* Subtle breathing + gentle sway when class is quiet */
-    #happyElf {
-      animation: elfSway 3.4s ease-in-out infinite;
+    #upsetLayer {
+      background-image:
+        url('upset-scene.png'),
+        url('upset-scene.jpg');
+      opacity: 0;
+      z-index: 1;
+      transition: opacity 0.35s ease-in-out, box-shadow 0.35s ease-in-out;
     }
 
-    /* Energetic jump up and down when class is too loud */
-    #upsetElf {
-      display: none;
-      animation: elfJump 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    body.loud-alert #upsetLayer {
+      opacity: 1;
+      box-shadow: inset 0 0 110px rgba(217, 56, 41, 0.95);
+      animation: sceneJump 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
     }
 
-    body.loud-alert #happyElf {
-      display: none;
-    }
-
-    body.loud-alert #upsetElf {
-      display: block;
-    }
-
-    @keyframes elfSway {
+    /* Subtle breathing & gentle sway when the room is quiet */
+    @keyframes sceneSway {
       0%, 100% {
-        transform: rotate(-1.6deg) scaleY(1);
+        transform: scale(1.01) rotate(-0.45deg);
       }
       50% {
-        transform: rotate(1.6deg) scaleY(1.022);
+        transform: scale(1.022) rotate(0.45deg);
       }
     }
 
-    @keyframes elfJump {
+    /* Energetic jump up and down when the room is too loud */
+    @keyframes sceneJump {
       0%, 100% {
-        transform: translateY(0) scale(1.05, 0.94);
+        transform: translateY(0px) scale(1.02, 1.00);
       }
       45% {
-        transform: translateY(-28px) scale(0.96, 1.05);
+        transform: translateY(-20px) scale(1.01, 1.03);
       }
     }
 
@@ -308,13 +289,11 @@
 </head>
 <body>
 
+  <div id="happyLayer" class="scene-layer"></div>
+  <div id="upsetLayer" class="scene-layer"></div>
+
   <div class="top-header">
     <h1>🎄 North Pole Noise Monitor 🎄</h1>
-  </div>
-
-  <div class="elf-stage">
-    <img id="happyElf" class="elf-sprite" src="happy-elf.png" alt="Happy Elf" />
-    <img id="upsetElf" class="elf-sprite" src="upset-elf.png" alt="Upset Elf" />
   </div>
 
   <div class="bottom-dock">
