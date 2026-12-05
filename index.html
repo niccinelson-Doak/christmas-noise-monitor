@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>North Pole Classroom Noise Monitor</title>
+  <style>
+    :root {
+      --bg-dark: #0f291e;
+      --card-bg: #163a2b;
+      --gold: #f6c945;
+      --red: #d93829;
+      --green: #2ecc71;
+      --snow: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1b4d38, var(--bg-dark));
+      color: var(--snow);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Decorative Snowflakes */
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 1.2rem;
+      user-select: none;
+      pointer-events: none;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    .container {
+      background: var(--card-bg);
+      border: 4px solid var(--gold);
+      border-radius: 24px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45);
+      max-width: 720px;
+      width: 100%;
+      padding: 28px;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .container.loud-alert {
+      border-color: var(--red);
+      box-shadow: 0 0 40px rgba(217, 56, 41, 0.75);
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: var(--gold);
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: #cfe3d8;
+      margin-bottom: 20px;
+    }
+
+    /* Elf Stage */
+    .elf-stage {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 16px;
+      margin: 0 auto 20px;
+      width: 280px;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid #e2e8f0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .elf-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transition: transform 0.2s ease;
+    }
+
+    .shake {
+      animation: shake 0.4s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-6px) rotate(-2deg); }
+      75% { transform: translateX(6px) rotate(2deg); }
+    }
+
+    .status-banner {
+      font-size: 1.4rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      background: rgba(46, 204, 113, 0.2);
+      color: #a7f3d0;
+      border: 2px solid var(--green);
+      transition: all 0.25s ease;
+    }
+
+    .status-banner.warning {
+      background: rgba(246, 201, 69, 0.2);
+      color: #fde68a;
+      border-color: var(--gold);
+    }
+
+    .status-banner.danger {
+      background: rgba(217, 56, 41, 0.3);
+      color: #fecaca;
+      border-color: var(--red);
+    }
+
+    /* Candy Cane Noise Meter */
+    .meter-wrapper {
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 32px;
+      background: #0b1f17;
+      border-radius: 999px;
+      padding: 4px;
+      border: 2px solid var(--gold);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: repeating-linear-gradient(
+        45deg,
+        #2ecc71,
+        #2ecc71 12px,
+        #27ae60 12px,
+        #27ae60 24px
+      );
+      transition: width 0.08s ease-out, background 0.2s ease;
+    }
+
+    .meter-fill.mid {
+      background: repeating-linear-gradient(
+        45deg,
+        #f6c945,
+        #f6c945 12px,
+        #e0a800 12px,
+        #e0a800 24px
+      );
+    }
+
+    .meter-fill.high {
+      background: repeating-linear-gradient(
+        45deg,
+        #ff4d4d,
+        #ff4d4d 12px,
+        #ffffff 12px,
+        #ffffff 24px
+      );
+    }
+
+    /* Threshold Marker */
+    .threshold-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #ffffff;
+      box-shadow: 0 0 6px #000;
+      left: 70%;
+      z-index: 3;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 16px;
+      border-radius: 16px;
+    }
+
+    button {
+      background: var(--red);
+      color: white;
+      border: 2px solid var(--gold);
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      background: #b82b1e;
+      transform: scale(1.03);
+    }
+
+    button.active {
+      background: #1f7a4c;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 0.9rem;
+    }
+
+    input[type="range"] {
+      accent-color: var(--gold);
+      cursor: pointer;
+      width: 180px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="mainCard">
+    <h1>🎄 North Pole Noise Monitor 🎄</h1>
+    <p class="subtitle">Keep the workshop quiet so our Head Elf can finish making toys!</p>
+
+    <div class="elf-stage">
+      <img id="elfImage" src="happy-elf.png" alt="Classroom Elf" />
+    </div>
+
+    <div class="status-banner" id="statusBanner">
+      Click "Start Listening" to begin!
+    </div>
+
+    <div class="meter-wrapper">
+      <div class="meter-labels">
+        <span>🤫 Silent Night</span>
+        <span id="dbValue">Noise Level: 0%</span>
+        <span>🚨 Too Loud!</span>
+      </div>
+      <div class="meter-track">
+        <div class="threshold-marker" id="thresholdMarker"></div>
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="toggleBtn">🎤 Start Listening</button>
+
+      <div class="slider-group">
+        <label for="thresholdSlider">Max Noise Limit: <strong id="thresholdLabel">70%</strong></label>
+        <input type="range" id="thresholdSlider" min="20" max="95" value="70" />
+      </div>
+
+      <label class="checkbox-group">
+        <input type="checkbox" id="bellToggle" checked />
+        🔔 Warning Chime
+      </label>
+    </div>
+  </div>
+
+  <script>
+    // Generate falling snowflakes
+    for (let i = 0; i < 25; i++) {
+      const flake = document.createElement('div');
+      flake.className = 'snowflake';
+      flake.textContent = '❄';
+      flake.style.left = Math.random() * 100 + 'vw';
+      flake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+      flake.style.animationDelay = Math.random() * 5 + 's';
+      flake.style.fontSize = (Math.random() * 12 + 10) + 'px';
+      document.body.appendChild(flake);
+    }
+
+    const toggleBtn = document.getElementById('toggleBtn');
+    const meterFill = document.getElementById('meterFill');
+    const dbValue = document.getElementById('dbValue');
+    const statusBanner = document.getElementById('statusBanner');
+    const elfImage = document.getElementById('elfImage');
+    const mainCard = document.getElementById('mainCard');
+    const thresholdSlider = document.getElementById('thresholdSlider');
+    const thresholdLabel = document.getElementById('thresholdLabel');
+    const thresholdMarker = document.getElementById('thresholdMarker');
+    const bellToggle = document.getElementById('bellToggle');
+
+    let audioContext = null;
+    let analyser = null;
+    let microphone = null;
+    let isListening = false;
+    let animationId = null;
+    let threshold = 70;
+    let lastChimeTime = 0;
+
+    // Update threshold slider
+    thresholdSlider.addEventListener('input', (e) => {
+      threshold = parseInt(e.target.value, 10);
+      thresholdLabel.textContent = threshold + '%';
+      thresholdMarker.style.left = threshold + '%';
+    });
+
+    // Simple festive warning chime using Web Audio API
+    function playWarningChime() {
+      if (!bellToggle.checked || !audioContext) return;
+      const now = Date.now();
+      if (now - lastChimeTime < 3500) return; // Cooldown so it doesn't spam
+      lastChimeTime = now;
+
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(587.33, audioContext.currentTime); // D5
+      osc.frequency.setValueAtTime(440.00, audioContext.currentTime + 0.18); // A4
+
+      gain.gain.setValueAtTime(0.25, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
+
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+      osc.start();
+      osc.stop(audioContext.currentTime + 0.5);
+    }
+
+    async function toggleMicrophone() {
+      if (isListening) {
+        stopListening();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.8;
+
+        microphone = audioContext.createMediaStreamSource(stream);
+        microphone.connect(analyser);
+
+        isListening = true;
+        toggleBtn.textContent = '⏹ Stop Listening';
+        toggleBtn.classList.add('active');
+        monitorNoise();
+      } catch (err) {
+        alert('Microphone access was blocked. Make sure you allow microphone permissions in your browser!');
+        console.error(err);
+      }
+    }
+
+    function stopListening() {
+      isListening = false;
+      cancelAnimationFrame(animationId);
+      if (audioContext) {
+        audioContext.close();
+        audioContext = null;
+      }
+      toggleBtn.textContent = '🎤 Start Listening';
+      toggleBtn.classList.remove('active');
+      meterFill.style.width = '0%';
+      dbValue.textContent = 'Noise Level: 0%';
+      elfImage.src = 'happy-elf.png';
+      elfImage.classList.remove('shake');
+      mainCard.classList.remove('loud-alert');
+      statusBanner.className = 'status-banner';
+      statusBanner.textContent = 'Paused — Click "Start Listening" to resume';
+    }
+
+    function monitorNoise() {
+      if (!isListening) return;
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(dataArray);
+
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        sum += dataArray[i];
+      }
+      const average = sum / dataArray.length;
+      // Scale average to a 0–100% classroom range
+      const level = Math.min(100, Math.round((average / 135) * 100));
+
+      meterFill.style.width = level + '%';
+      dbValue.textContent = `Noise Level: ${level}%`;
+
+      if (level >= threshold) {
+        // Too Loud -> Upset Elf
+        elfImage.src = 'upset-elf.png';
+        elfImage.classList.add('shake');
+        mainCard.classList.add('loud-alert');
+        meterFill.className = 'meter-fill high';
+        statusBanner.className = 'status-banner danger';
+        statusBanner.textContent = '🙉 WAY TOO LOUD! The Elf can\'t concentrate!';
+        playWarningChime();
+      } else if (level >= threshold - 15) {
+        // Getting Close -> Warning State
+        elfImage.src = 'happy-elf.png';
+        elfImage.classList.remove('shake');
+        mainCard.classList.remove('loud-alert');
+        meterFill.className = 'meter-fill mid';
+        statusBanner.className = 'status-banner warning';
+        statusBanner.textContent = '⚠️ Careful! Voices are getting a little loud...';
+      } else {
+        // Quiet -> Happy Elf
+        elfImage.src = 'happy-elf.png';
+        elfImage.classList.remove('shake');
+        mainCard.classList.remove('loud-alert');
+        meterFill.className = 'meter-fill';
+        statusBanner.className = 'status-banner';
+        statusBanner.textContent = '🎄 Great job! Happy Elf in the workshop!';
+      }
+
+      animationId = requestAnimationFrame(monitorNoise);
+    }
+
+    toggleBtn.addEventListener('click', toggleMicrophone);
+  </script>
+</body>
+</html>
